@@ -8,13 +8,27 @@
 // Run it outside the grader with:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-frontend.ts";
 
 const repoRoot = fileURLToPath(new URL(".", import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+
+// Preflight: fail loudly instead of handing in a half-formed entry. The
+// site is worthless without its front page, and the judge reads the entry
+// mostly through its screenshots, so fewer than 3 of them is a broken build.
+const frontPage = join(repoRoot, "app", "index.html");
+if (!existsSync(frontPage)) {
+  throw new Error("refusing to hand in: app/index.html is missing");
+}
+const shotFiles = existsSync(join(repoRoot, "screenshots"))
+  ? readdirSync(join(repoRoot, "screenshots")).filter((name) => !name.startsWith("."))
+  : [];
+if (shotFiles.length < 3) {
+  throw new Error(`refusing to hand in: only ${shotFiles.length} screenshot(s), need 3 or 4`);
+}
 
 mkdirSync(outputDir, { recursive: true });
 cpSync(join(repoRoot, "app"), join(outputDir, "app"), { recursive: true });
